@@ -34,6 +34,12 @@ git clone https://github.com/ScxttZarek/editor-markdown.git
 Start-Process .\index.html
 ```
 
+## ℹ️ Notas de uso
+
+- O editor é uma ferramenta local, sem salvamento automático. Copie ou salve seu texto antes de recarregar ou fechar a página.
+- O parser implementado neste projeto suporta um subconjunto de Markdown; não é uma implementação completa de CommonMark ou GitHub Flavored Markdown.
+- O preview permite um conjunto restrito de elementos e URLs HTTP(S). Imagens remotas inseridas no Markdown podem gerar requisições ao endereço informado.
+
 ## 📄 Licença
 
 MIT
