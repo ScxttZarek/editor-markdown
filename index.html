@@ -58,11 +58,28 @@
   </div>
   <script>
     const editor = document.getElementById("editor"); const preview = document.getElementById("preview"); const wordCount = document.getElementById("wordCount");
-    const sampleText = `# Bem-vindo ao Editor Markdown\n\nEste é um **editor markdown** simples com *preview em tempo real*.\n\n## Funcionalidades\n\n- Suporte a **negrito** e *itálico*\n- Listas ordenadas e não ordenadas\n- Blocos de código\n- Citações e links\n\n## Exemplo de código\n\n```python\ndef hello():\n    print("Olá, mundo!")\n```\n\n> Esta é uma citação de exemplo\n\n[Visite o GitHub](https://github.com)`;
+    const sampleText = `# Bem-vindo ao Editor Markdown\n\nEste é um **editor markdown** simples com *preview em tempo real*.\n\n## Funcionalidades\n\n- Suporte a **negrito** e *itálico*\n- Listas ordenadas e não ordenadas\n- Blocos de código\n- Citações e links\n\n## Exemplo de código\n\n\`\`\`python\ndef hello():\n    print("Olá, mundo!")\n\`\`\`\n\n> Esta é uma citação de exemplo\n\n[Visite o GitHub](https://github.com)`;
     editor.value = sampleText;
     function convertMarkdown(md) { let html = md; html = html.replace(/```(\w+)?\n([\s\S]+?)```/g, (m, lang, code) => `<pre><code>${escapeHtml(code.trim())}</code></pre>`); html = html.replace(/^### (.+)$/gm, "<h3>$1</h3>"); html = html.replace(/^## (.+)$/gm, "<h2>$1</h2>"); html = html.replace(/^# (.+)$/gm, "<h1>$1</h1>"); html = html.replace(/^> (.+)$/gm, "<blockquote>$1</blockquote>"); html = html.replace(/^---$/gm, "<hr>"); html = html.replace(/!\[([^\]]+)\]\(([^)]+)\)/g, "<img src=\"$2\" alt=\"$1\">"); html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, "<a href=\"$2\">$1</a>"); html = html.replace(/`([^`]+)`/g, "<code>$1</code>"); html = html.replace(/\*\*\*(.+?)\*\*\*/g, "<strong><em>$1</em></strong>"); html = html.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>"); html = html.replace(/\*(.+?)\*/g, "<em>$1</em>"); html = html.replace(/^- (.+)$/gm, "<li>$1</li>"); html = html.replace(/(<li>[\s\S]+?<\/li>)(?!\s*<li>)/g, "<ul>$1</ul>"); html = html.replace(/^\d+\. (.+)$/gm, "<li>$1</li>"); html = html.replace(/(<li>[\s\S]+?<\/li>)(?!\s*<li>)/g, "<ol>$1</ol>"); html = html.replace(/^(?!<[houlp]|<\/?[houlp])(.+)$/gm, "<p>$1</p>"); return html; }
     function escapeHtml(text) { const div = document.createElement("div"); div.textContent = text; return div.innerHTML; }
-    function updatePreview() { const md = editor.value; preview.innerHTML = convertMarkdown(md); const words = md.trim() ? md.trim().split(/\s+/).length : 0; wordCount.textContent = `${words} palavras`; }
+    function sanitizePreview(html) {
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      const allowed = new Set(["H1","H2","H3","P","UL","OL","LI","PRE","CODE","BLOCKQUOTE","HR","STRONG","EM","A","IMG"]);
+      for (const node of Array.from(template.content.querySelectorAll("*"))) {
+        if (!allowed.has(node.tagName)) { node.replaceWith(document.createTextNode(node.textContent)); continue; }
+        for (const attr of Array.from(node.attributes)) {
+          const permitted = (node.tagName === "A" && attr.name === "href") || (node.tagName === "IMG" && ["src","alt"].includes(attr.name));
+          if (!permitted) { node.removeAttribute(attr.name); continue; }
+          if (attr.name === "href" || attr.name === "src") {
+            try { const url = new URL(attr.value, document.baseURI); if (!["https:","http:"].includes(url.protocol)) node.removeAttribute(attr.name); }
+            catch { node.removeAttribute(attr.name); }
+          }
+        }
+      }
+      return template.innerHTML;
+    }
+    function updatePreview() { const md = editor.value; preview.innerHTML = sanitizePreview(convertMarkdown(md)); const words = md.trim() ? md.trim().split(/\s+/).length : 0; wordCount.textContent = `${words} palavras`; }
     function insertFormat(before, after) { const start = editor.selectionStart; const end = editor.selectionEnd; const selected = editor.value.substring(start, end); const newText = before + selected + after; editor.value = editor.value.substring(0, start) + newText + editor.value.substring(end); editor.focus(); editor.selectionStart = start + before.length; editor.selectionEnd = end + before.length; updatePreview(); }
     function clearEditor() { editor.value = ""; updatePreview(); }
     editor.addEventListener("keydown", e => { if (e.ctrlKey || e.metaKey) { if (e.key === "b") { e.preventDefault(); insertFormat("**","**"); } else if (e.key === "i") { e.preventDefault(); insertFormat("*","*"); } } if (e.key === "Tab") { e.preventDefault(); const start = editor.selectionStart; const end = editor.selectionEnd; editor.value = editor.value.substring(0,start) + "  " + editor.value.substring(end); editor.selectionStart = editor.selectionEnd = start + 2; } });
